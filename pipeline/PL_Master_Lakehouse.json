@@ -1,0 +1,44 @@
+{
+	"name": "PL_Master_Lakehouse",
+	"properties": {
+		"activities": [
+			{
+				"name": "Execute_GitHub_Ingestion",
+				"type": "ExecutePipeline",
+				"dependsOn": [],
+				"policy": {
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"pipeline": {
+						"referenceName": "PL_GitHub_To_ADLS_Test",
+						"type": "PipelineReference"
+					},
+					"waitOnCompletion": true
+				}
+			},
+			{
+				"name": "Execute_Bronze_AutoLoader",
+				"type": "DatabricksNotebook",
+				"dependsOn": [
+					{
+						"activity": "Execute_GitHub_Ingestion",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": []
+			}
+		],
+		"annotations": []
+	}
+}
