@@ -1,0 +1,27 @@
+{
+	"$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"value": "datafctryy112"
+		},
+		"LS_AzureSQL_Metadata_password": {
+			"value": ""
+		},
+		"LS_ADLS_Gen2_properties_typeProperties_url": {
+			"value": "https://storageacctfrusecase.dfs.core.windows.net/"
+		},
+		"LS_AzureSQL_Metadata_properties_typeProperties_server": {
+			"value": "sql-azde-metadata-2026.database.windows.net"
+		},
+		"LS_AzureSQL_Metadata_properties_typeProperties_database": {
+			"value": "AzureDE_MetadataDB"
+		},
+		"LS_AzureSQL_Metadata_properties_typeProperties_userName": {
+			"value": "azdeadmin"
+		},
+		"LS_GitHub_HTTP_properties_typeProperties_url": {
+			"value": "https://raw.githubusercontent.com"
+		}
+	}
+}
