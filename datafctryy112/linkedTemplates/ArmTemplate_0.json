@@ -7,9 +7,17 @@
 			"metadata": "Data Factory name",
 			"defaultValue": "datafctryy112"
 		},
+		"LS_AzureDatabricks_accessToken": {
+			"type": "secureString",
+			"metadata": "Secure string for 'accessToken' of 'LS_AzureDatabricks'"
+		},
 		"LS_AzureSQL_Metadata_password": {
 			"type": "secureString",
 			"metadata": "Secure string for 'password' of 'LS_AzureSQL_Metadata'"
+		},
+		"LS_Databricks_Compute_accessToken": {
+			"type": "secureString",
+			"metadata": "Secure string for 'accessToken' of 'LS_Databricks_Compute'"
 		},
 		"LS_ADLS_Gen2_properties_typeProperties_url": {
 			"type": "string",
@@ -26,6 +34,10 @@
 		"LS_AzureSQL_Metadata_properties_typeProperties_userName": {
 			"type": "string",
 			"defaultValue": "azdeadmin"
+		},
+		"LS_Databricks_Compute_properties_typeProperties_existingClusterId": {
+			"type": "string",
+			"defaultValue": "1215-112641-rw384q0q"
 		},
 		"LS_GitHub_HTTP_properties_typeProperties_url": {
 			"type": "string",
@@ -50,6 +62,24 @@
 			"dependsOn": []
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/LS_AzureDatabricks')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureDatabricksDeltaLake",
+				"typeProperties": {
+					"domain": "https://adb-7405606033173025.5.azuredatabricks.net",
+					"clusterId": "1215-112641-rw384q0q",
+					"accessToken": {
+						"type": "SecureString",
+						"value": "[parameters('LS_AzureDatabricks_accessToken')]"
+					}
+				}
+			},
+			"dependsOn": []
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/LS_AzureSQL_Metadata')]",
 			"type": "Microsoft.DataFactory/factories/linkedServices",
 			"apiVersion": "2018-06-01",
@@ -67,6 +97,24 @@
 						"type": "SecureString",
 						"value": "[parameters('LS_AzureSQL_Metadata_password')]"
 					}
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/LS_Databricks_Compute')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureDatabricks",
+				"typeProperties": {
+					"domain": "https://adb-7405606033173025.5.azuredatabricks.net",
+					"accessToken": {
+						"type": "SecureString",
+						"value": "[parameters('LS_Databricks_Compute_accessToken')]"
+					},
+					"existingClusterId": "[parameters('LS_Databricks_Compute_properties_typeProperties_existingClusterId')]"
 				}
 			},
 			"dependsOn": []
@@ -516,6 +564,163 @@
 				"[concat(variables('factoryId'), '/datasets/DS_SQL_Metadata_Config')]",
 				"[concat(variables('factoryId'), '/datasets/DS_GitHub_CSV')]",
 				"[concat(variables('factoryId'), '/datasets/DS_ADLS_Landing')]",
+				"[concat(variables('factoryId'), '/linkedServices/LS_AzureSQL_Metadata')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/PL_Master_Lakehouse')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Execute_GitHub_Ingestion",
+						"type": "ExecutePipeline",
+						"dependsOn": [],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "PL_GitHub_To_ADLS_Test",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {}
+						}
+					},
+					{
+						"name": "Execute_02_Bronze_Incremental",
+						"type": "DatabricksNotebook",
+						"dependsOn": [
+							{
+								"activity": "Execute_GitHub_Ingestion",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"notebookPath": "/Users/kasiharitha3@gmail.com/Azure_End_To_End_Lakehouse/02_AutoLoader_Incremental"
+						},
+						"linkedServiceName": {
+							"referenceName": "LS_Databricks_Compute",
+							"type": "LinkedServiceReference"
+						}
+					},
+					{
+						"name": "Execute_03_Silver_Transformation",
+						"type": "DatabricksNotebook",
+						"dependsOn": [
+							{
+								"activity": "Execute_02_Bronze_Incremental",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"notebookPath": "/Users/kasiharitha3@gmail.com/Azure_End_To_End_Lakehouse/03_Silver_Transformation"
+						},
+						"linkedServiceName": {
+							"referenceName": "LS_Databricks_Compute",
+							"type": "LinkedServiceReference"
+						}
+					},
+					{
+						"name": "Update_Master_Success_Log",
+						"type": "SqlServerStoredProcedure",
+						"dependsOn": [
+							{
+								"activity": "Execute_03_Silver_Transformation",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"storedProcedureName": "[[dbo].[usp_LogMasterPipelineExecution]",
+							"storedProcedureParameters": {
+								"EndTime": {
+									"value": {
+										"value": "@utcNow()",
+										"type": "Expression"
+									},
+									"type": "DateTime"
+								},
+								"ErrorMessage": {
+									"value": "",
+									"type": "String"
+								},
+								"PipelineName": {
+									"value": {
+										"value": "@pipeline().Pipeline",
+										"type": "Expression"
+									},
+									"type": "String"
+								},
+								"RunID": {
+									"value": {
+										"value": "@pipeline().RunId",
+										"type": "Expression"
+									},
+									"type": "String"
+								},
+								"StartTime": {
+									"value": {
+										"value": "@pipeline().TriggerTime",
+										"type": "Expression"
+									},
+									"type": "DateTime"
+								},
+								"Status": {
+									"value": {
+										"value": "SUCCEEDED",
+										"type": "Expression"
+									},
+									"type": "String"
+								}
+							}
+						},
+						"linkedServiceName": {
+							"referenceName": "LS_AzureSQL_Metadata",
+							"type": "LinkedServiceReference"
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/PL_GitHub_To_ADLS_Test')]",
+				"[concat(variables('factoryId'), '/linkedServices/LS_Databricks_Compute')]",
 				"[concat(variables('factoryId'), '/linkedServices/LS_AzureSQL_Metadata')]"
 			]
 		}

@@ -5,7 +5,13 @@
 		"factoryName": {
 			"value": "datafctryy112"
 		},
+		"LS_AzureDatabricks_accessToken": {
+			"value": ""
+		},
 		"LS_AzureSQL_Metadata_password": {
+			"value": ""
+		},
+		"LS_Databricks_Compute_accessToken": {
 			"value": ""
 		},
 		"LS_ADLS_Gen2_properties_typeProperties_url": {
@@ -19,6 +25,9 @@
 		},
 		"LS_AzureSQL_Metadata_properties_typeProperties_userName": {
 			"value": "azdeadmin"
+		},
+		"LS_Databricks_Compute_properties_typeProperties_existingClusterId": {
+			"value": "1215-112641-rw384q0q"
 		},
 		"LS_GitHub_HTTP_properties_typeProperties_url": {
 			"value": "https://raw.githubusercontent.com"

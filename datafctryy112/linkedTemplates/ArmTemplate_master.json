@@ -7,9 +7,17 @@
 			"metadata": "Data Factory name",
 			"defaultValue": "datafctryy112"
 		},
+		"LS_AzureDatabricks_accessToken": {
+			"type": "secureString",
+			"metadata": "Secure string for 'accessToken' of 'LS_AzureDatabricks'"
+		},
 		"LS_AzureSQL_Metadata_password": {
 			"type": "secureString",
 			"metadata": "Secure string for 'password' of 'LS_AzureSQL_Metadata'"
+		},
+		"LS_Databricks_Compute_accessToken": {
+			"type": "secureString",
+			"metadata": "Secure string for 'accessToken' of 'LS_Databricks_Compute'"
 		},
 		"LS_ADLS_Gen2_properties_typeProperties_url": {
 			"type": "string",
@@ -26,6 +34,10 @@
 		"LS_AzureSQL_Metadata_properties_typeProperties_userName": {
 			"type": "string",
 			"defaultValue": "azdeadmin"
+		},
+		"LS_Databricks_Compute_properties_typeProperties_existingClusterId": {
+			"type": "string",
+			"defaultValue": "1215-112641-rw384q0q"
 		},
 		"LS_GitHub_HTTP_properties_typeProperties_url": {
 			"type": "string",
@@ -58,8 +70,14 @@
 					"factoryName": {
 						"value": "[parameters('factoryName')]"
 					},
+					"LS_AzureDatabricks_accessToken": {
+						"value": "[parameters('LS_AzureDatabricks_accessToken')]"
+					},
 					"LS_AzureSQL_Metadata_password": {
 						"value": "[parameters('LS_AzureSQL_Metadata_password')]"
+					},
+					"LS_Databricks_Compute_accessToken": {
+						"value": "[parameters('LS_Databricks_Compute_accessToken')]"
 					},
 					"LS_ADLS_Gen2_properties_typeProperties_url": {
 						"value": "[parameters('LS_ADLS_Gen2_properties_typeProperties_url')]"
@@ -72,6 +90,9 @@
 					},
 					"LS_AzureSQL_Metadata_properties_typeProperties_userName": {
 						"value": "[parameters('LS_AzureSQL_Metadata_properties_typeProperties_userName')]"
+					},
+					"LS_Databricks_Compute_properties_typeProperties_existingClusterId": {
+						"value": "[parameters('LS_Databricks_Compute_properties_typeProperties_existingClusterId')]"
 					},
 					"LS_GitHub_HTTP_properties_typeProperties_url": {
 						"value": "[parameters('LS_GitHub_HTTP_properties_typeProperties_url')]"
