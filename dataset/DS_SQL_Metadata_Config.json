@@ -1,0 +1,48 @@
+{
+	"name": "DS_SQL_Metadata_Config",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_AzureSQL_Metadata",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [
+			{
+				"name": "Dataset_ID",
+				"type": "int",
+				"precision": 10
+			},
+			{
+				"name": "Dataset_Name",
+				"type": "varchar"
+			},
+			{
+				"name": "Source_Folder",
+				"type": "varchar"
+			},
+			{
+				"name": "File_Format",
+				"type": "varchar"
+			},
+			{
+				"name": "Is_Active",
+				"type": "bit"
+			},
+			{
+				"name": "Load_Type",
+				"type": "varchar"
+			},
+			{
+				"name": "Created_Date",
+				"type": "datetime2",
+				"scale": 7
+			}
+		],
+		"typeProperties": {
+			"schema": "dbo",
+			"table": "Metadata_Config"
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

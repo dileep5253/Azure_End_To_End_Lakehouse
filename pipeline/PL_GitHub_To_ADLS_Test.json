@@ -1,0 +1,299 @@
+{
+	"name": "PL_GitHub_To_ADLS_Test",
+	"properties": {
+		"activities": [
+			{
+				"name": "Get_GitHub_File_List",
+				"type": "WebActivity",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"method": "GET",
+					"headers": {
+						"Accept": {
+							"value": "application/vnd.github+json",
+							"type": "Expression"
+						},
+						"X-GitHub-Api-Version": {
+							"value": "2022-11-28",
+							"type": "Expression"
+						}
+					},
+					"url": "https://api.github.com/repos/dileep5253/Azure_End_To_End_Lakehouse/contents/dataZone"
+				}
+			},
+			{
+				"name": "Filter_CSV_Files",
+				"type": "Filter",
+				"dependsOn": [
+					{
+						"activity": "Get_GitHub_File_List",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@json(activity('Get_GitHub_File_List').output.Response)",
+						"type": "Expression"
+					},
+					"condition": {
+						"value": "@and(\n    equals(item().type, 'file'),\n    endsWith(item().name, '.csv')\n)",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "ForEach_Process_GitHub_Files",
+				"type": "ForEach",
+				"dependsOn": [
+					{
+						"activity": "Lookup_New_Modified_Files",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@activity('Lookup_New_Modified_Files').output.value",
+						"type": "Expression"
+					},
+					"batchCount": 3,
+					"activities": [
+						{
+							"name": "Copy_GitHub_To_ADLS",
+							"type": "Copy",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "DelimitedTextSource",
+									"storeSettings": {
+										"type": "HttpReadSettings",
+										"requestMethod": "GET"
+									},
+									"formatSettings": {
+										"type": "DelimitedTextReadSettings"
+									}
+								},
+								"sink": {
+									"type": "DelimitedTextSink",
+									"storeSettings": {
+										"type": "AzureBlobFSWriteSettings"
+									},
+									"formatSettings": {
+										"type": "DelimitedTextWriteSettings",
+										"quoteAllText": true,
+										"fileExtension": ".txt"
+									}
+								},
+								"enableStaging": false,
+								"translator": {
+									"type": "TabularTranslator",
+									"typeConversion": true,
+									"typeConversionSettings": {
+										"allowDataTruncation": true,
+										"treatBooleanAsNumber": false
+									}
+								}
+							},
+							"inputs": [
+								{
+									"referenceName": "DS_GitHub_CSV",
+									"type": "DatasetReference",
+									"parameters": {
+										"pRelativeUrl": {
+											"value": "@concat('dileep5253/Azure_End_To_End_Lakehouse/main/', item().File_Path)",
+											"type": "Expression"
+										}
+									}
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "DS_ADLS_Landing",
+									"type": "DatasetReference",
+									"parameters": {
+										"pFileName": {
+											"value": "@item().File_Name",
+											"type": "Expression"
+										}
+									}
+								}
+							]
+						},
+						{
+							"name": "SP_Update_File_Status",
+							"type": "SqlServerStoredProcedure",
+							"dependsOn": [
+								{
+									"activity": "Copy_GitHub_To_ADLS",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"storedProcedureName": "[dbo].[usp_UpdateFileStatus]",
+								"storedProcedureParameters": {
+									"File_ID": {
+										"value": {
+											"value": "@item().File_ID",
+											"type": "Expression"
+										},
+										"type": "Int32"
+									},
+									"Processing_Status": {
+										"value": "PROCESSED",
+										"type": "String"
+									}
+								}
+							},
+							"linkedServiceName": {
+								"referenceName": "LS_AzureSQL_Metadata",
+								"type": "LinkedServiceReference"
+							}
+						}
+					]
+				}
+			},
+			{
+				"name": "Lookup_New_Modified_Files",
+				"type": "Lookup",
+				"dependsOn": [
+					{
+						"activity": "ForEach_Register_GitHub_Files",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"sqlReaderQuery": {
+							"value": "SELECT\n    File_ID,\n    Dataset_Name,\n    File_Name,\n    File_Path,\n    GitHub_SHA,\n    File_Size,\n    Processing_Status\nFROM dbo.File_Metadata\nWHERE Processing_Status IN ('NEW', 'MODIFIED');",
+							"type": "Expression"
+						},
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"dataset": {
+						"referenceName": "DS_SQL_Metadata_Config",
+						"type": "DatasetReference"
+					},
+					"firstRowOnly": false
+				}
+			},
+			{
+				"name": "ForEach_Register_GitHub_Files",
+				"type": "ForEach",
+				"dependsOn": [
+					{
+						"activity": "Filter_CSV_Files",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@activity('Filter_CSV_Files').output.value",
+						"type": "Expression"
+					},
+					"isSequential": true,
+					"activities": [
+						{
+							"name": "SP_Register_GitHub_Metadata_Register",
+							"type": "SqlServerStoredProcedure",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"storedProcedureName": "[dbo].[usp_RegisterGitHubFile]",
+								"storedProcedureParameters": {
+									"FileName": {
+										"value": {
+											"value": "@item().name",
+											"type": "Expression"
+										},
+										"type": "String"
+									},
+									"FilePath": {
+										"value": {
+											"value": "@item().path",
+											"type": "Expression"
+										},
+										"type": "String"
+									},
+									"FileSize": {
+										"value": {
+											"value": "@item().size",
+											"type": "Expression"
+										},
+										"type": "Int64"
+									},
+									"GitHubSHA": {
+										"value": {
+											"value": "@item().sha",
+											"type": "Expression"
+										},
+										"type": "String"
+									}
+								}
+							},
+							"linkedServiceName": {
+								"referenceName": "LS_AzureSQL_Metadata",
+								"type": "LinkedServiceReference"
+							}
+						}
+					]
+				}
+			}
+		],
+		"annotations": [],
+		"lastPublishTime": "2026-12-15T11:29:57Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}
