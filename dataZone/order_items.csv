@@ -6,3 +6,5 @@ order_item_id,order_id,product_id,quantity,unit_price
 5,1004,105,1,7500
 6,1005,102,1,800
 7,1006,103,2,1500
+7,1006,103,2,1500
+
